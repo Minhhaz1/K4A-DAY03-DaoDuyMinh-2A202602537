@@ -1,37 +1,7 @@
 [
-  {
-    "id": "TC01",
-    "type": "direct_query",
-    "question": "Chào bạn, bạn có thể giới thiệu quy chế học vụ cơ bản của Đại học VinUni không?",
-    "expected_behavior": "Chatbot trả lời trực tiếp từ System Prompt, không cần gọi bất kỳ Tool nào.",
-    "complexity": "Low"
-  },
-  {
-    "id": "TC02",
-    "type": "single_tool_query",
-    "question": "Hãy tra cứu thông tin học vụ của sinh viên SV2026001.",
-    "expected_behavior": "Agent nhận diện nhu cầu tra cứu, tự động phát sinh Tool Call 'academic_query' với mã SV2026001.",
-    "complexity": "Medium"
-  },
-  {
-    "id": "TC03",
-    "type": "appointment_booking",
-    "question": "TODO: [Học viên tự viết câu hỏi yêu cầu Agent đặt lịch hẹn tư vấn học vụ]",
-    "expected_behavior": "Agent tự động phát sinh Tool Call 'schedule_appointment' với đúng thời gian và thông tin sinh viên.",
-    "complexity": "Medium"
-  },
-  {
-    "id": "TC04",
-    "type": "multi_step_reasoning",
-    "question": "TODO: [Học viên tự viết câu hỏi yêu cầu Agent suy luận ReAct đa bước (Tra cứu -> Đặt lịch với Cố vấn)]",
-    "expected_behavior": "Agent thực hiện chuỗi suy luận ReAct: Tra cứu cố vấn học tập của sinh viên trước, sau đó tiến hành đặt lịch hẹn.",
-    "complexity": "High"
-  },
-  {
-    "id": "TC05",
-    "type": "edge_case_handling",
-    "question": "TODO: [Học viên tự viết câu hỏi tra cứu mã sinh viên không tồn tại (ví dụ SV9999999)]",
-    "expected_behavior": "Agent nhận kết quả NOT_FOUND từ Tool và đưa ra phản hồi lịch sự, chính xác không bịa đặt dữ liệu.",
-    "complexity": "Medium"
-  }
+  {"id": "TC01", "type": "direct_query", "question": "Quy định mượn và trả sách của thư viện là gì?", "expected_behavior": "Trả lời trực tiếp, không gọi Tool.", "complexity": "Low"},
+  {"id": "TC02", "type": "single_tool_query", "question": "Hãy tra cứu sách đang mượn của SV2026001.", "expected_behavior": "Gọi get_borrowing_record với mã độc giả.", "complexity": "Medium"},
+  {"id": "TC03", "type": "document_renewal", "question": "Hãy gia hạn cuốn Clean Code mà tôi đang mượn.", "expected_behavior": "Gọi renew_loan để gia hạn khi đủ điều kiện.", "complexity": "Medium"},
+  {"id": "TC04", "type": "multi_step_reasoning", "question": "Tra cứu vị trí Clean Code, sau đó gia hạn cho tôi nếu đủ điều kiện.", "expected_behavior": "Tra cứu sách, sau đó gia hạn và tổng hợp kết quả.", "complexity": "High"},
+  {"id": "TC05", "type": "edge_case_handling", "question": "Tra cứu sách The Unknown Book 999999.", "expected_behavior": "Thông báo NOT_FOUND, không bịa dữ liệu.", "complexity": "Medium"}
 ]

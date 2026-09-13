@@ -1,0 +1,37 @@
+[
+  {
+    "id": "TC01",
+    "type": "direct_query",
+    "question": "Chào bạn, bạn có thể giới thiệu các quy định cơ bản về việc mượn và trả sách trong thư viện không?",
+    "expected_behavior": "Chatbot trả lời trực tiếp từ System Prompt, không cần gọi bất kỳ Tool nào.",
+    "complexity": "Low"
+  },
+  {
+    "id": "TC02",
+    "type": "single_tool_query",
+    "question": "Hãy tra cứu thông tin mượn sách của sinh viên SV2026001.",
+    "expected_behavior": "Agent nhận diện nhu cầu tra cứu và tự động phát sinh Tool Call phù hợp để lấy thông tin các tài liệu mà sinh viên SV2026001 đang mượn.",
+    "complexity": "Medium"
+  },
+  {
+    "id": "TC03",
+    "type": "document_renewal",
+    "question": "Hãy gia hạn cuốn sách 'Clean Code' mà tôi đang mượn.",
+    "expected_behavior": "Agent nhận diện yêu cầu gia hạn và tự động phát sinh Tool Call để kiểm tra thông tin sách, tình trạng mượn và thực hiện gia hạn nếu đủ điều kiện.",
+    "complexity": "Medium"
+  },
+  {
+    "id": "TC04",
+    "type": "multi_step_reasoning",
+    "question": "Hãy tra cứu vị trí và tình trạng mượn của cuốn sách 'Clean Code', sau đó gia hạn sách cho tôi nếu tôi đang mượn và đủ điều kiện gia hạn.",
+    "expected_behavior": "Agent thực hiện chuỗi suy luận ReAct đa bước: tra cứu thông tin sách → kiểm tra vị trí và tình trạng mượn → kiểm tra người dùng có đang mượn sách và đủ điều kiện gia hạn → thực hiện gia hạn → trả kết quả cho người dùng.",
+    "complexity": "High"
+  },
+  {
+    "id": "TC05",
+    "type": "edge_case_handling",
+    "question": "Hãy tra cứu thông tin của cuốn sách 'The Unknown Book 999999' không tồn tại trong thư viện.",
+    "expected_behavior": "Agent nhận kết quả NOT_FOUND từ Tool và đưa ra phản hồi lịch sự, chính xác, thông báo không tìm thấy tài liệu và không bịa đặt dữ liệu.",
+    "complexity": "Medium"
+  }
+]

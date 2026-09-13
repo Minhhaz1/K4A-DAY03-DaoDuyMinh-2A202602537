@@ -1,118 +1,54 @@
-"""
-🛠️ TOOL DEFINITIONS & EXECUTION BACKEND
-Mã nguồn chứa danh sách Tool Schemas (JSON Schema) và Execution Layer phục vụ cho MCP Server.
-"""
-
+"""Tool schemas and mock execution backend for the library assistant."""
 import json
-from typing import Dict, Any
-
-# ==============================================================================
-# 1. KHAI BÁO TOOL SCHEMAS CHUẨN NATIVE JSON SCHEMA (TASK 1.2)
-# ==============================================================================
+from typing import Any, Dict
 
 TOOLS_SCHEMA = [
-    # Tool 1: Đã được định nghĩa mẫu sẵn cho Học viên tham khảo
-    {
-        "name": "academic_query",
-        "description": "Tra cứu hồ sơ và thông tin học vụ của sinh viên VinUni bằng mã sinh viên.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "student_id": {
-                    "type": "string",
-                    "description": "Mã sinh viên cần tra cứu (ví dụ: 'SV2026001')"
-                }
-            },
-            "required": ["student_id"]
-        }
-    },
-    
-    # --------------------------------------------------------------------------
-    # TODO 1.2: HỌC VIÊN HOÀN THIỆN TOOL SCHEMA CHO 'schedule_appointment'
-    # 🎯 YÊU CẦU THIẾT KẾ SCHEMA (JSON SCHEMA STANDARD):
-    # 1. Tool dùng để đặt lịch hẹn tư vấn học vụ với Cố vấn học tập VinUni.
-    # 2. Thiết kế các tham số (properties) để LLM trích xuất:
-    #    - student_id (string): Mã sinh viên cần đặt lịch (ví dụ: 'SV2026001')
-    #    - datetime_str (string): Thời gian hẹn (ví dụ: '14:00 15/09/2026')
-    #    - advisor_name (string): Tên cố vấn học tập
-    # 3. Khai báo danh sách các trường bắt buộc (required).
-    # --------------------------------------------------------------------------
-    {
-        "name": "schedule_appointment",
-        "description": "Đặt lịch hẹn tư vấn học vụ với Cố vấn học tập VinUni.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                # TODO 1.2: Khai báo các thuộc tính tham số cho Tool tại đây...
-            },
-            "required": [] # TODO 1.2: Khai báo danh sách các trường bắt buộc tại đây...
-        }
-    }
+    {"name": "search_book", "description": "Tra cứu sách theo tên để biết tác giả, vị trí và tình trạng còn sách.", "parameters": {"type": "object", "properties": {"title": {"type": "string", "description": "Tên sách cần tra cứu"}}, "required": ["title"]}},
+    {"name": "get_borrowing_record", "description": "Tra cứu các tài liệu mà độc giả đang mượn bằng mã độc giả.", "parameters": {"type": "object", "properties": {"member_id": {"type": "string", "description": "Mã độc giả, ví dụ SV2026001"}}, "required": ["member_id"]}},
+    {"name": "renew_loan", "description": "Gia hạn một sách đang được độc giả mượn nếu sách đủ điều kiện.", "parameters": {"type": "object", "properties": {"member_id": {"type": "string", "description": "Mã độc giả"}, "title": {"type": "string", "description": "Tên sách cần gia hạn"}}, "required": ["member_id", "title"]}},
 ]
 
-# ==============================================================================
-# 2. MÔ PHỎNG DỮ LIỆU & HÀM THỰC THI TOOL (EXECUTION LAYER)
-# ==============================================================================
-
-MOCK_DATABASE = {
-    "SV2026001": {
-        "full_name": "Nguyễn Văn An",
-        "class": "AI-K4",
-        "gpa": 3.85,
-        "email": "an.nv@vinuni.edu.vn",
-        "status": "Đang học",
-        "advisor": "PGS.TS Nguyễn Văn A"
-    },
-    "SV2026002": {
-        "full_name": "Trần Thị Bình",
-        "class": "AI-K4",
-        "gpa": 3.60,
-        "email": "binh.tt@vinuni.edu.vn",
-        "status": "Đang học",
-        "advisor": "TS. Lê Thị B"
-    }
+BOOKS = {
+    "clean code": {"title": "Clean Code", "author": "Robert C. Martin", "location": "Kệ CNTT-A12", "available_copies": 2, "total_copies": 3},
+    "design patterns": {"title": "Design Patterns", "author": "Erich Gamma và cộng sự", "location": "Kệ CNTT-A15", "available_copies": 1, "total_copies": 2},
+}
+LOANS = {
+    "SV2026001": [{"title": "Clean Code", "due_date": "20/09/2026", "renewals_remaining": 1}],
+    "SV2026002": [{"title": "Design Patterns", "due_date": "18/09/2026", "renewals_remaining": 0}],
 }
 
+def _normalise(value: str) -> str:
+    return " ".join(value.strip().lower().split())
 
-def execute_academic_query(student_id: str) -> str:
-    """Thực thi tra cứu học vụ theo mã sinh viên"""
-    student = MOCK_DATABASE.get(student_id.strip().upper())
-    if student:
-        return json.dumps({
-            "status": "SUCCESS",
-            "student_id": student_id,
-            "data": student
-        }, ensure_ascii=False)
-    else:
-        return json.dumps({
-            "status": "NOT_FOUND",
-            "message": f"Không tìm thấy dữ liệu sinh viên có mã '{student_id}'"
-        }, ensure_ascii=False)
+def execute_search_book(title: str) -> str:
+    book = BOOKS.get(_normalise(title))
+    if not book:
+        return json.dumps({"status": "NOT_FOUND", "message": f"Không tìm thấy sách '{title}' trong thư viện."}, ensure_ascii=False)
+    return json.dumps({"status": "SUCCESS", "data": book}, ensure_ascii=False)
 
+def execute_get_borrowing_record(member_id: str) -> str:
+    member_id = member_id.strip().upper()
+    loans = LOANS.get(member_id)
+    if loans is None:
+        return json.dumps({"status": "NOT_FOUND", "message": f"Không tìm thấy độc giả '{member_id}'."}, ensure_ascii=False)
+    return json.dumps({"status": "SUCCESS", "member_id": member_id, "loans": loans}, ensure_ascii=False)
 
-def execute_schedule_appointment(student_id: str, datetime_str: str, advisor_name: str = "PGS.TS Nguyễn Văn A") -> str:
-    """Thực thi đặt lịch hẹn tư vấn học vụ"""
-    return json.dumps({
-        "status": "SUCCESS",
-        "booking_id": f"BK-{student_id}-99",
-        "student_id": student_id,
-        "datetime": datetime_str,
-        "advisor": advisor_name,
-        "message": f"Đặt lịch thành công cho sinh viên {student_id} với {advisor_name} vào lúc {datetime_str}."
-    }, ensure_ascii=False)
+def execute_renew_loan(member_id: str, title: str) -> str:
+    member_id = member_id.strip().upper()
+    loan = next((item for item in LOANS.get(member_id, []) if _normalise(item["title"]) == _normalise(title)), None)
+    if not loan:
+        return json.dumps({"status": "NOT_FOUND", "message": f"Độc giả {member_id} không đang mượn sách '{title}'."}, ensure_ascii=False)
+    if loan["renewals_remaining"] <= 0:
+        return json.dumps({"status": "RENEWAL_DENIED", "message": f"Sách '{loan['title']}' đã hết lượt gia hạn."}, ensure_ascii=False)
+    new_due_date = "04/10/2026"
+    return json.dumps({"status": "SUCCESS", "member_id": member_id, "title": loan["title"], "new_due_date": new_due_date, "message": f"Đã gia hạn '{loan['title']}' đến {new_due_date}."}, ensure_ascii=False)
 
-
-# Router gọi tool thực tế
-TOOL_ROUTER = {
-    "academic_query": execute_academic_query,
-    "schedule_appointment": execute_schedule_appointment
-}
+TOOL_ROUTER = {"search_book": execute_search_book, "get_borrowing_record": execute_get_borrowing_record, "renew_loan": execute_renew_loan}
 
 def dispatch_tool_call(tool_name: str, arguments: Dict[str, Any]) -> str:
-    """Hàm trung chuyển thực thi tool"""
-    if tool_name in TOOL_ROUTER:
-        try:
-            return TOOL_ROUTER[tool_name](**arguments)
-        except Exception as e:
-            return json.dumps({"status": "EXECUTION_ERROR", "error": str(e)}, ensure_ascii=False)
-    return json.dumps({"status": "UNKNOWN_TOOL", "error": f"Tool '{tool_name}' không tồn tại!"}, ensure_ascii=False)
+    if tool_name not in TOOL_ROUTER:
+        return json.dumps({"status": "UNKNOWN_TOOL", "error": f"Tool '{tool_name}' không tồn tại."}, ensure_ascii=False)
+    try:
+        return TOOL_ROUTER[tool_name](**arguments)
+    except (TypeError, ValueError) as error:
+        return json.dumps({"status": "EXECUTION_ERROR", "error": str(error)}, ensure_ascii=False)

@@ -1,29 +1,133 @@
 [
   {
     "step": 1,
-    "query": "Chào bạn, bạn có thể giới thiệu quy chế học vụ cơ bản của Đại học VinUni không?",
+    "query": "Chào bạn, bạn có thể giới thiệu các quy định cơ bản về việc mượn và trả sách trong thư viện không?",
     "action_type": "FINAL_ANSWER",
-    "thought": "Câu hỏi chung về quy chế học vụ, trả lời trực tiếp không cần gọi Tool.",
-    "output": "[Mock Agent Response]: Xin chào! Quy chế học vụ VinUni yêu cầu sinh viên tích lũy tối thiểu 120 tín chỉ và duy trì GPA trên 2.0 để tốt nghiệp.",
-    "latency_ms": 2845.93
+    "thought": "Gemini phản hồi trực tiếp bằng văn bản (không cần gọi công cụ).",
+    "output": "Chào bạn! Dưới đây là các quy định cơ bản về việc mượn và trả sách tại Thư viện VinUni:\n\n1. **Thời hạn mượn & Số lượng:** \n   * Sinh viên/Độc giả có thể mượn tài liệu theo số lượng và thời hạn quy định của thư viện (thông thường là 14 - 30 ngày tùy loại tài liệu và đối tượng đọc).\n2. **Gia hạn mượn:**\n   * Bạn có thể gia hạn sách nếu sách đó chưa hết hạn mượn quá lâu và không có người khác đặt trước/chờ mượn.\n3. **Trả sách & Phạt quá hạn:**\n   * Bạn cần trả sách đúng hạn tại quầy thủ thư hoặc qua hệ thống trả sách tự động.\n   * Việc trả sách quá hạn hoặc làm mất/hư hỏng tài liệu có thể chịu phí phạt theo quy định của thư viện.\n4. **Bảo quản tài liệu:**\n   * Không đánh dấu, gạch chân, xé trang hoặc làm hư hại tài liệu thư viện.\n\nNếu bạn cần tra cứu thông tin sách cụ thể, kiểm tra danh sách sách đang mượn hoặc gia hạn sách, bạn vui lòng cung cấp tên sách hoặc mã độc giả (ví dụ: `SV2026001`) để mình hỗ trợ nhé!",
+    "latency_ms": 4747.34
   },
   {
     "step": 1,
-    "query": "Hãy tra cứu thông tin học vụ của sinh viên SV2026001.",
+    "query": "Hãy tra cứu thông tin mượn sách của sinh viên SV2026001.",
     "action_type": "TOOL_EXECUTION",
-    "tool_name": "academic_query",
+    "tool_name": "get_borrowing_record",
     "arguments": {
-      "student_id": "SV2026001"
+      "member_id": "SV2026001"
     },
-    "observation": {},
-    "latency_ms": 799.12
+    "observation": {
+      "status": "SUCCESS",
+      "member_id": "SV2026001",
+      "loans": [
+        {
+          "title": "Clean Code",
+          "due_date": "20/09/2026",
+          "renewals_remaining": 1
+        }
+      ]
+    },
+    "latency_ms": 1792.84
   },
   {
     "step": 2,
-    "query": "Hãy tra cứu thông tin học vụ của sinh viên SV2026001.",
+    "query": "Hãy tra cứu thông tin mượn sách của sinh viên SV2026001.",
     "action_type": "FINAL_ANSWER",
-    "thought": "Tổng hợp kết quả từ MCP Server thành công.",
-    "output": "Chưa thể trả lời chi tiết do chưa nhận được dữ liệu từ MCP Server (hãy hoàn thành TODO 2.1).",
-    "latency_ms": 10.0
+    "thought": "Gemini phản hồi trực tiếp bằng văn bản (không cần gọi công cụ).",
+    "output": "Sinh viên **SV2026001** hiện đang mượn tài liệu sau:\n\n* **Tên sách:** Clean Code\n* **Hạn trả:** 20/09/2026\n* **Số lần gia hạn còn lại:** 1 lần",
+    "latency_ms": 7061.12
+  },
+  {
+    "step": 1,
+    "query": "Hãy gia hạn cuốn sách 'Clean Code' mà tôi đang mượn.",
+    "action_type": "TOOL_EXECUTION",
+    "tool_name": "renew_loan",
+    "arguments": {
+      "member_id": "SV2026001",
+      "title": "Clean Code"
+    },
+    "observation": {
+      "status": "SUCCESS",
+      "member_id": "SV2026001",
+      "title": "Clean Code",
+      "new_due_date": "04/10/2026",
+      "message": "Đã gia hạn 'Clean Code' đến 04/10/2026."
+    },
+    "latency_ms": 2542.81
+  },
+  {
+    "step": 2,
+    "query": "Hãy gia hạn cuốn sách 'Clean Code' mà tôi đang mượn.",
+    "action_type": "FINAL_ANSWER",
+    "thought": "Gemini phản hồi trực tiếp bằng văn bản (không cần gọi công cụ).",
+    "output": "Cuốn sách **Clean Code** (Mã độc giả: **SV2026001**) đã được gia hạn thành công. Hạn trả mới là ngày **04/10/2026**.",
+    "latency_ms": 5778.83
+  },
+  {
+    "step": 1,
+    "query": "Hãy tra cứu vị trí và tình trạng mượn của cuốn sách 'Clean Code', sau đó gia hạn sách cho tôi nếu tôi đang mượn và đủ điều kiện gia hạn.",
+    "action_type": "TOOL_EXECUTION",
+    "tool_name": "search_book",
+    "arguments": {
+      "title": "Clean Code"
+    },
+    "observation": {
+      "status": "SUCCESS",
+      "data": {
+        "title": "Clean Code",
+        "author": "Robert C. Martin",
+        "location": "Kệ CNTT-A12",
+        "available_copies": 2,
+        "total_copies": 3
+      }
+    },
+    "latency_ms": 4097.03
+  },
+  {
+    "step": 2,
+    "query": "Hãy tra cứu vị trí và tình trạng mượn của cuốn sách 'Clean Code', sau đó gia hạn sách cho tôi nếu tôi đang mượn và đủ điều kiện gia hạn.",
+    "action_type": "TOOL_EXECUTION",
+    "tool_name": "renew_loan",
+    "arguments": {
+      "member_id": "SV2026001",
+      "title": "Clean Code"
+    },
+    "observation": {
+      "status": "SUCCESS",
+      "member_id": "SV2026001",
+      "title": "Clean Code",
+      "new_due_date": "04/10/2026",
+      "message": "Đã gia hạn 'Clean Code' đến 04/10/2026."
+    },
+    "latency_ms": 499.01
+  },
+  {
+    "step": 3,
+    "query": "Hãy tra cứu vị trí và tình trạng mượn của cuốn sách 'Clean Code', sau đó gia hạn sách cho tôi nếu tôi đang mượn và đủ điều kiện gia hạn.",
+    "action_type": "FINAL_ANSWER",
+    "thought": "Đã có kết quả gia hạn, trả lời độc giả.",
+    "output": "[Mock Agent Response]: Đã hoàn tất yêu cầu dựa trên dữ liệu thư viện vừa tra cứu.",
+    "latency_ms": 604.0
+  },
+  {
+    "step": 1,
+    "query": "Hãy tra cứu thông tin của cuốn sách 'The Unknown Book 999999' không tồn tại trong thư viện.",
+    "action_type": "TOOL_EXECUTION",
+    "tool_name": "search_book",
+    "arguments": {
+      "title": "The Unknown Book 999999"
+    },
+    "observation": {
+      "status": "NOT_FOUND",
+      "message": "Không tìm thấy sách 'The Unknown Book 999999' trong thư viện."
+    },
+    "latency_ms": 505.02
+  },
+  {
+    "step": 2,
+    "query": "Hãy tra cứu thông tin của cuốn sách 'The Unknown Book 999999' không tồn tại trong thư viện.",
+    "action_type": "FINAL_ANSWER",
+    "thought": "Đã có dữ liệu từ công cụ, trả lời độc giả.",
+    "output": "[Mock Agent Response]: Đây là kết quả tra cứu mới nhất từ hệ thống thư viện.",
+    "latency_ms": 544.55
   }
 ]

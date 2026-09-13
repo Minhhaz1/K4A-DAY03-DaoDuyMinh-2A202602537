@@ -36,27 +36,49 @@ class MockOfflineProvider(BaseLLMProvider):
 
     def generate_with_tools(self, prompt: str, tools_schema: List[Dict[str, Any]], system_prompt: str = "") -> Dict[str, Any]:
         prompt_lower = prompt.lower()
+        if "observation:" in prompt_lower and "renew_loan" in prompt_lower:
+            return {"type": "text", "content": "[Mock Agent Response]: Đã hoàn tất yêu cầu dựa trên dữ liệu thư viện vừa tra cứu.", "thought": "Đã có kết quả gia hạn, trả lời độc giả."}
+        if "observation:" in prompt_lower and "search_book" in prompt_lower and "gia hạn" in prompt_lower:
+            return {"type": "tool_call", "tool_name": "renew_loan", "arguments": {"member_id": "SV2026001", "title": "Clean Code"}, "thought": "Đã xác nhận sách; tiếp tục gia hạn cho độc giả SV2026001."}
+        if "observation:" in prompt_lower:
+            return {"type": "text", "content": "[Mock Agent Response]: Đây là kết quả tra cứu mới nhất từ hệ thống thư viện.", "thought": "Đã có dữ liệu từ công cụ, trả lời độc giả."}
         
         # Mô phỏng nhận diện intent gọi Tool
-        if "sv2026001" in prompt_lower and "đặt lịch" in prompt_lower:
+        if "unknown book" in prompt_lower or "không tồn tại" in prompt_lower:
             return {
                 "type": "tool_call",
-                "tool_name": "schedule_appointment",
-                "arguments": {"student_id": "SV2026001", "datetime_str": "14:00 15/09/2026", "advisor_name": "PGS.TS Nguyễn Văn A"},
-                "thought": "Người dùng yêu cầu đặt lịch hẹn tư vấn cho sinh viên SV2026001. Tôi sẽ gọi tool schedule_appointment."
+                "tool_name": "search_book",
+                "arguments": {"title": "The Unknown Book 999999"},
+                "thought": "Cần tra cứu sách được yêu cầu trước khi trả lời."
             }
-        elif "sv2026001" in prompt_lower or "tra cứu" in prompt_lower:
+        elif "sau đó gia hạn" in prompt_lower:
+            return {"type": "tool_call", "tool_name": "search_book", "arguments": {"title": "Clean Code"}, "thought": "Trước hết cần tra cứu vị trí và tình trạng của Clean Code."}
+        elif "gia hạn" in prompt_lower:
             return {
                 "type": "tool_call",
-                "tool_name": "academic_query",
-                "arguments": {"student_id": "SV2026001"},
-                "thought": "Người dùng muốn tra cứu thông tin học vụ của sinh viên SV2026001. Tôi sẽ gọi tool academic_query."
+                "tool_name": "renew_loan",
+                "arguments": {"member_id": "SV2026001", "title": "Clean Code"},
+                "thought": "Cần kiểm tra và gia hạn sách Clean Code cho độc giả mặc định SV2026001."
+            }
+        elif "sv2026001" in prompt_lower or "đang mượn" in prompt_lower:
+            return {
+                "type": "tool_call",
+                "tool_name": "get_borrowing_record",
+                "arguments": {"member_id": "SV2026001"},
+                "thought": "Cần tra cứu danh sách tài liệu độc giả SV2026001 đang mượn."
+            }
+        elif "clean code" in prompt_lower or "tra cứu" in prompt_lower:
+            return {
+                "type": "tool_call",
+                "tool_name": "search_book",
+                "arguments": {"title": "Clean Code"},
+                "thought": "Cần tra cứu vị trí và tình trạng sách Clean Code."
             }
         else:
             return {
                 "type": "text",
-                "content": f"[Mock Agent Response]: Xin chào! Quy chế học vụ VinUni yêu cầu sinh viên tích lũy tối thiểu 120 tín chỉ và duy trì GPA trên 2.0 để tốt nghiệp.",
-                "thought": "Câu hỏi chung về quy chế học vụ, trả lời trực tiếp không cần gọi Tool."
+                "content": "[Mock Agent Response]: Độc giả cần trả sách đúng hạn. Mỗi tài liệu được gia hạn khi còn lượt gia hạn và không có yêu cầu đặt chỗ.",
+                "thought": "Câu hỏi chung về quy định thư viện, trả lời trực tiếp không cần gọi Tool."
             }
 
 
@@ -64,11 +86,13 @@ class GeminiProvider(BaseLLMProvider):
     """Google Gemini Provider (Native Tool Calling với Google GenAI SDK)"""
     def __init__(self, api_key: str = None, model: str = None):
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
-        self.model_name = model or os.getenv("LLM_MODEL") or "gemini-2.5-flash"
+        # gemini-2.5-flash is unavailable to new Gemini API users.
+        self.model_name = model or os.getenv("LLM_MODEL") or "gemini-3.6-flash"
 
     def generate(self, prompt: str, system_prompt: str = "") -> str:
         if not self.api_key or self.api_key == "your_gemini_api_key_here":
-            return "[Gemini Error]: Chưa cấu hình GEMINI_API_KEY trong file .env! Đang sử dụng chế độ Mock."
+            print("ℹ️ [Gemini Provider]: Chưa tìm thấy GEMINI_API_KEY hợp lệ. Tự động chuyển sang Mock Offline.")
+            return MockOfflineProvider().generate(prompt, system_prompt)
         try:
             from google import genai
             client = genai.Client(api_key=self.api_key)
@@ -76,7 +100,8 @@ class GeminiProvider(BaseLLMProvider):
             response = client.models.generate_content(model=self.model_name, contents=contents)
             return response.text
         except Exception as e:
-            return f"[Gemini Exception]: {str(e)}"
+            print(f"⚠️ [Gemini API Warning]: Không thể kết nối live API ({str(e)}). Tự động fallback về Mock.")
+            return MockOfflineProvider().generate(prompt, system_prompt)
 
     def generate_with_tools(self, prompt: str, tools_schema: List[Dict[str, Any]], system_prompt: str = "") -> Dict[str, Any]:
         if not self.api_key or self.api_key == "your_gemini_api_key_here":
