@@ -389,3 +389,44 @@ FROM sys.foreign_keys fk
 INNER JOIN sys.foreign_key_columns fkc
     ON fk.object_id = fkc.constraint_object_id
 ORDER BY TableName;
+
+
+
+const string filter = @"
+        WHERE (@TuNgay IS NULL OR t.TransDate >= @TuNgay)
+          AND (@DenNgay IS NULL OR t.TransDate < DATEADD(DAY, 1, @DenNgay))
+          AND (@LoaiPhieu IS NULL OR t.TransType = @LoaiPhieu)
+          AND (
+                @TuKhoa IS NULL
+                OR t.TransCode LIKE '%' + @TuKhoa + '%'
+                OR EXISTS
+                (
+                    SELECT 1
+                    FROM StockTransactionDetails td2
+                    INNER JOIN Items i2 ON i2.ItemId = td2.ItemId
+                    WHERE td2.TransId = t.TransId
+                      AND (
+                            i2.ItemCode LIKE '%' + @TuKhoa + '%'
+                            OR i2.ItemName LIKE '%' + @TuKhoa + '%'
+                          )
+                )
+              )";
+
+    string query = @"
+        SELECT t.TransId, t.TransCode, t.TransType, t.TransDate,
+               t.Note, t.CreatedAt, u.FullName
+        FROM StockTransactions t
+        INNER JOIN Users u ON t.CreatedBy = u.UserId
+    " + filter;
+
+    string query2 = @"
+        SELECT t.TransId, t.TransCode, t.TransType, t.TransDate,
+               t.CreatedBy, i.ItemCode, i.ItemName, c.CategoryName,
+               us.FullName, un.UnitName, td.Quantity, td.UnitPrice, td.Note
+        FROM StockTransactions t
+        INNER JOIN StockTransactionDetails td ON t.TransId = td.TransId
+        INNER JOIN Items i ON i.ItemId = td.ItemId
+        INNER JOIN Categories c ON i.CategoryId = c.CategoryId
+        INNER JOIN Units un ON i.UnitId = un.UnitId
+        INNER JOIN Users us ON i.CreatedBy = us.UserId
+    " + filter;
